@@ -1,0 +1,38 @@
+name: Build Crash Cam (AML mod)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Get AndroidModLoader mod headers
+      run: |
+        curl -fsSL -o AML_src.zip https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip
+        unzip -q AML_src.zip
+        mv ./AndroidModLoader-main/mod ./mod
+
+    - name: Get SAUtils interface header
+      run: curl -fsSL -o isautils.h https://github.com/AndroidModLoader/SAUtils/raw/main/isautils.h
+
+    - name: Install Android NDK (r24)
+      uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: r24
+        local-cache: true
+
+    - name: Build (32-bit and 64-bit)
+      run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk NDK_DEBUG=0 -j4
+
+    - name: Upload the mod
+      uses: actions/upload-artifact@v4
+      with:
+        name: CrashCam-mod
+        path: ./libs
